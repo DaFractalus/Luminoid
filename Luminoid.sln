@@ -1,0 +1,44 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37531.7 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Luminoid", "Luminoid.vcxproj", "{FAFC4C74-F09B-4147-9268-E82972723486}"
+	ProjectSection(ProjectDependencies) = postProject
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B} = {099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Fractalib", "..\Fractalib\Fractalib.vcxproj", "{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Debug|x64.ActiveCfg = Debug|x64
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Debug|x64.Build.0 = Debug|x64
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Debug|x86.ActiveCfg = Debug|Win32
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Debug|x86.Build.0 = Debug|Win32
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Release|x64.ActiveCfg = Release|x64
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Release|x64.Build.0 = Release|x64
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Release|x86.ActiveCfg = Release|Win32
+		{FAFC4C74-F09B-4147-9268-E82972723486}.Release|x86.Build.0 = Release|Win32
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Debug|x64.ActiveCfg = Debug|x64
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Debug|x64.Build.0 = Debug|x64
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Debug|x86.ActiveCfg = Debug|Win32
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Debug|x86.Build.0 = Debug|Win32
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Release|x64.ActiveCfg = Release|x64
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Release|x64.Build.0 = Release|x64
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Release|x86.ActiveCfg = Release|Win32
+		{099FD6C1-8DA5-4C13-AFC9-5B359A16EB6B}.Release|x86.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {42741523-31D2-4E20-9512-EB13ECBA07F2}
+	EndGlobalSection
+EndGlobal
