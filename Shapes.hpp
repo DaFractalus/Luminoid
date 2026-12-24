@@ -224,7 +224,7 @@ namespace Engine
 		glm::vec2 pos;
 		float intensity = 1; // 0 - 2
 
-		Laser(vector<float> colors, glm::vec2 pos, float angle) : colors(colors), pos(pos), angle(angle) {}
+		Laser(vector<float> colors, glm::vec2 pos, float angle) : colors(colors), pos(pos), angle(glm::mod(angle, 360.f)) {}
 
 		inline void SetColorWavelength(int index, float wavelength)
 		{

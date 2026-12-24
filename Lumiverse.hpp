@@ -19,7 +19,7 @@ namespace Engine
 		float timeCounter = 0;
 
 		AssetManager* assets;
-		float pxUnit = 64;
+		constexpr static float pxUnit = 64;
 
 		SmartGLID gonVAO, gonVBO, gonEBO;
 		SmartGLID lineVAO, lineVBO;

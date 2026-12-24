@@ -11,6 +11,11 @@ namespace Engine
 		float timeCounter;
 		TrackInstance menuTrack;
 
+		SmartGLID ptVAO, ptVBO, ptEBO;
+		uint ptIndsCount;
+		RNG rng;
+		vector<std::pair<glm::vec2, glm::vec2>> masses;
+
 		StartMenu(GameEngine& engine);
 		void VRAMInits() override;
 		void ProcessInput() override;

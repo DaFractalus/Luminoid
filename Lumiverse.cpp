@@ -15,7 +15,6 @@ namespace Engine
 		name = "Lumiverse";
 		VRAMInits();
 
-		if(true)
 		{
 			int shapeCount = 3;
 			for (int s = 0; s < shapeCount; s++)
@@ -32,32 +31,12 @@ namespace Engine
 				shapes[s].SetAngle(30);
 			}
 
-			float c = 0;
+			float c = 3;
+			vector<float> colors{700, 510, 440};
 			for (int s = 0; s < c; s++)
 			{
-				vector<float> color{ glm::mix(400.f, 700.f, (float)s / c) };
-				float shapeAngle = s * 2.f * glm::pi<float>() / c;
-				float laserAngle = 270.f + s * 360.f / c;
-				lasers.emplace_back(color, 5.f * glm::vec2(-glm::sin(shapeAngle), glm::cos(shapeAngle)), laserAngle);
-			}
-		}
-		else
-		{
-			int edges = 4;
-			vector<glm::vec2> points;
-			for (int i = 0; i < edges; i++)
-			{
-				float angle = i * 2.f * glm::pi<float>() / edges;
-				points.emplace_back(-glm::sin(angle), glm::cos(angle));
-			}
-			shapes.emplace_back(points, glm::vec2(0));
-			shapes[0].SetAngle(45);
-
-
-			float c = 0;
-			for (int s = 0; s < c; s++)
-			{
-				vector<float> color{ glm::mix(400.f, 700.f, (float)s / c) };
+				//vector<float> color{ glm::mix(400.f, 700.f, (float)s / c) };
+				vector<float>color = {colors[s]};
 				float shapeAngle = s * 2.f * glm::pi<float>() / c;
 				float laserAngle = 270.f + s * 360.f / c;
 				lasers.emplace_back(color, 5.f * glm::vec2(-glm::sin(shapeAngle), glm::cos(shapeAngle)), laserAngle);
@@ -270,7 +249,30 @@ namespace Engine
 
 	void Lumiverse::KeyCallNotice(const GLFWwindow* window, int key, int scancode, int action, int mods)
 	{
+		auto& input = engine->Input();
 
+		if (action == GLFW_PRESS)
+		{
+			switch (key)
+			{
+			case GLFW_KEY_DELETE:
+			{
+				if (selectedLaserIndex > -1)
+				{
+					lasers.erase(lasers.begin() + selectedLaserIndex);
+					selectedLaserIndex = -1;
+				}
+				if (selectedShapeIndex > -1)
+				{
+					shapes.erase(shapes.begin() + selectedShapeIndex);
+					selectedShapeIndex = -1;
+				}
+			}
+			break;
+
+			default: break;
+			}
+		}
 	}
 
 	void Lumiverse::MouseButtonCallNotice(const GLFWwindow* window, int button, int action, int mods)
@@ -310,86 +312,88 @@ namespace Engine
 		mpos.y *= -1.f;
 		bool mousePressed = !windowHovered && input.CurMouseButton(GLFW_MOUSE_BUTTON_LEFT);
 		bool mouseClicked = mousePressed && !input.PrevMouseButton(GLFW_MOUSE_BUTTON_LEFT);
-		if (mode == EditMode::ShapeEdit)
+		if (mode != EditMode::EraseObject)
 		{
 			if (mouseClicked)
 			{
-				bool selectNew = selectedShapeIndex < 0;
-				if (!selectNew)
+				// Shapes
 				{
-					auto& selectShape = shapes[selectedShapeIndex];
-					if (selectShape.IsPointInsidePolygon(mpos - selectShape.pos))
+					bool selectNew = mode != EditMode::ShapeEdit || selectedShapeIndex < 0;
+					if (!selectNew)
 					{
-						draggingShape = true;
-						relDragPoint = mpos - selectShape.pos;
-					}
-					else selectNew = true;
-				}
-
-				if (selectNew)
-				{
-					draggingShape = false;
-					selectedShapeIndex = -1;
-					for (auto& shape : shapes)
-					{
-						float sq_extend = shape.GetSquaredExtend();
-						if (sq_extend > 0.f)
+						auto& selectShape = shapes[selectedShapeIndex];
+						if (selectShape.IsPointInsidePolygon(mpos - selectShape.pos))
 						{
-							if (!shape.IsPointInsidePolygon(mpos - shape.pos)) continue;
+							draggingShape = true;
+							relDragPoint = mpos - selectShape.pos;
+						}
+						else selectNew = true;
+					}
+					if (selectNew)
+					{
+						draggingShape = false;
+						selectedShapeIndex = -1;
+						for (auto& shape : shapes)
+						{
+							float sq_extend = shape.GetSquaredExtend();
+							if (sq_extend > 0.f)
+							{
+								if (!shape.IsPointInsidePolygon(mpos - shape.pos)) continue;
 
-							selectedShapeIndex = &shape - &shapes[0];
-							break;
+								selectedShapeIndex = &shape - &shapes[0];
+								mode = EditMode::ShapeEdit;
+								break;
+							}
 						}
 					}
 				}
 
+				// Lasers
+				{
+					bool selectNewLaser = mode != EditMode::LaserEdit || selectedLaserIndex < 0;
+					if (!selectNewLaser)
+					{
+						auto& selectLaser = lasers[selectedLaserIndex];
+						glm::vec2 relMPos = mpos - selectLaser.pos;
+						if (glm::dot(relMPos, relMPos) < laserRad_sq)
+						{
+							draggingLaser = true;
+							relDragPoint = mpos - selectLaser.pos;
+						}
+						else selectNewLaser = true;
+					}
+					if (selectNewLaser)
+					{
+						selectedLaserIndex = -1;
+						for (auto& laser : lasers)
+						{
+							glm::vec2 relMPos = mpos - laser.pos;
+							if (glm::dot(relMPos, relMPos) >= laserRad_sq) continue;
+
+							selectedLaserIndex = &laser - &lasers[0];
+							mode = EditMode::LaserEdit;
+							break;
+						}
+					}
+				}
 			}
-			else if (mousePressed && draggingShape)
+			else if (mousePressed)
 			{
-				auto& selectShape = shapes[selectedShapeIndex];
-				selectShape.pos = mpos - relDragPoint;
-			}
-			else draggingShape = false;
-		}
-		else if (mode == EditMode::LaserEdit)
-		{
-			if (mouseClicked)
-			{
-				bool selectNewLaser = selectedLaserIndex < 0;
-				if (!selectNewLaser)
+				if (draggingShape)
+				{
+					auto& selectShape = shapes[selectedShapeIndex];
+					selectShape.pos = mpos - relDragPoint;
+				}
+
+				if (draggingLaser)
 				{
 					auto& selectLaser = lasers[selectedLaserIndex];
-					glm::vec2 relMPos = mpos - selectLaser.pos;
-					if (glm::dot(relMPos, relMPos) < laserRad_sq)
-					{
-						draggingLaser = true;
-						relDragPoint = mpos - selectLaser.pos;
-					}
-					else selectNewLaser = true;
-				}
-
-				if (selectNewLaser)
-				{
-					selectedLaserIndex = -1;
-					for (auto& laser : lasers)
-					{
-						glm::vec2 relMPos = mpos - laser.pos;
-						if (glm::dot(relMPos, relMPos) >= laserRad_sq) continue;
-
-						selectedLaserIndex = &laser - &lasers[0];
-						break;
-					}
+					selectLaser.pos = mpos - relDragPoint;
 				}
 			}
-			else if (mousePressed && draggingLaser)
-			{
-				auto& selectLaser = lasers[selectedLaserIndex];
-				selectLaser.pos = mpos - relDragPoint;
-			}
-			else draggingLaser = false;
-
+			else { draggingShape = false; draggingLaser = false; }
 		}
-		if (mode == EditMode::EraseObject)
+		else
 		{
 			if (mouseClicked)
 			{
@@ -762,7 +766,7 @@ namespace Engine
 		windowHovered = false;
 		auto& video = engine->Video();
 		bool newCollapsed = collapsed;
-		ImVec2 windowSize(collapsed ? 560 : video.displayDims.x * 0.75f, collapsed ?  120 : video.displayDims.y * 0.75f);
+		ImVec2 windowSize(collapsed ? 580 : video.displayDims.x * 0.75f, collapsed ?  120 : video.displayDims.y * 0.75f);
 		ImGui::SetNextWindowPos(ImVec2((video.displayDims.x - windowSize.x)/2, 0));
 		ImGui::SetNextWindowSize(windowSize);
 		if (!ImGui::Begin(" - Lumiverse Editor", nullptr, ImGuiWindowFlags_NoMove)) { ImGui::End(); return; }
@@ -844,9 +848,9 @@ namespace Engine
 			{
 				ImGui::Text("Spectating");
 				ImGui::PushItemWidth(256);
-				ImGui::ColorPicker3("Background", glm::value_ptr(backgroundC));
-				ImGui::ColorPicker4("Grid", glm::value_ptr(lineC));
-				ImGui::ColorPicker4("Glass", glm::value_ptr(polygonC));
+				ImGui::ColorEdit3("Background", glm::value_ptr(backgroundC));
+				ImGui::ColorEdit4("Grid", glm::value_ptr(lineC));
+				ImGui::ColorEdit4("Glass", glm::value_ptr(polygonC));
 				ImGui::PopItemWidth();
 			}
 			else if (mode == EditMode::ShapeEdit)
@@ -855,27 +859,13 @@ namespace Engine
 				ImGui::Text("Shape Edit");
 				ImGui::BeginChild("Left", ImVec2(width * 0.5f, 0), true);
 				{
+					// Shape making params
 					float childwidth = ImGui::GetContentRegionAvail().x;
-					if (selectedShapeIndex > -1)
-					{
-						ImGui::SeparatorText("Editing Shapes:");
-						auto& shape = shapes[selectedShapeIndex];
-						ImGui::BulletText("Set Angle:");
-						ImGui::InputFloat("degrees ## edit angle", &editAngle);
-						if (ImGui::Button("Apply Angle"))
-						{
-							shape.SetAngle(editAngle);
-						}
-						ImGui::SameLine();
-						ImGui::BulletText("Current Angle: %.2f", shape.GetAngle());
-						ImGui::BulletText("Shape center position:");
-						ImGui::InputFloat2("pos## edit center", glm::value_ptr(shape.pos));
-					}
 					ImGui::SeparatorText("Making Shapes:");
 
 					ImGui::BulletText("Point Count:");
 					ImGui::InputInt("gons## point count", &createPointCount);
-					createPointCount = glm::clamp(createPointCount, 3, 32);
+					createPointCount = glm::clamp(createPointCount, 3, 128);
 
 					ImGui::BulletText("Shape radius:");
 					ImGui::InputFloat("unit## shape radius", &createRadius);
@@ -897,7 +887,7 @@ namespace Engine
 					ImGui::InputFloat("B ## b mat const", &ABconstants.y);
 					ImGui::PopItemWidth();
 
-					if (selectedShapeIndex <= -1 && ImGui::Button("CreateShape"))
+					if (ImGui::Button("CreateShape"))
 					{
 						vector<glm::vec2> points;
 						for (int i = 0; i < createPointCount; i++)
@@ -912,7 +902,25 @@ namespace Engine
 								(points[2].x - points[1].x) * 0.5f *
 								glm::tan((glm::pi<float>() - glm::radians(createTriangleAngle)) * 0.5f);
 						}
+						selectedShapeIndex = shapes.size();
 						shapes.emplace_back(points, createPos);
+					}
+
+					//Shape editing params
+					if (selectedShapeIndex > -1)
+					{
+						ImGui::SeparatorText("Editing Shapes:");
+						auto& shape = shapes[selectedShapeIndex];
+						ImGui::BulletText("Set Angle:");
+						ImGui::InputFloat("degrees ## edit angle", &editAngle);
+						if (ImGui::Button("Apply Angle"))
+						{
+							shape.SetAngle(editAngle);
+						}
+						ImGui::SameLine();
+						ImGui::BulletText("Current Angle: %.2f", shape.GetAngle());
+						ImGui::BulletText("Shape center position:");
+						ImGui::InputFloat2("pos## edit center", glm::value_ptr(shape.pos));
 					}
 
 				}
@@ -969,7 +977,111 @@ namespace Engine
 				ImGui::Text("Laser Edit");
 				ImGui::BeginChild("Left", ImVec2(width * 0.5f, 0), true);
 				{
+					//Laser making params
 					float childwidth = ImGui::GetContentRegionAvail().x;
+					ImGui::SeparatorText("Making Lasers:");
+
+					ImGui::BulletText("Wavelengths:");
+					//Draft Wavelengths editing
+					{
+						ImGui::PushItemWidth(childwidth / 3.f);
+						ImGui::InputFloat("nm Wavelength##new draft wl", &newDraftWL);
+						newDraftWL = glm::clamp(newDraftWL, 400.f, 700.f);
+						glm::vec4 rgba = Laser::wavelengthToRGBA(newDraftWL);
+						ImGui::ColorButton("color## new draft wl", ImVec4(rgba.r, rgba.g, rgba.b, 1));
+						ImGui::SameLine();
+						if (ImGui::Button("Add Wavelength## new draft wl"))
+						{
+							draftWavelengths.emplace_back(newDraftWL);
+						}
+
+						// Spectrum edit
+						ImGui::BulletText("Make Spectrum :");
+						ImGui::PushItemWidth(120);
+						
+						ImGui::Text("From "); ImGui::SameLine();
+						ImGui::InputFloat("nm##min spectrum wl", &minSpectrumWL); ImGui::SameLine();
+						minSpectrumWL = glm::clamp(minSpectrumWL, 400.f, 700.f);
+						glm::vec4 rgbaMin = Laser::wavelengthToRGBA(minSpectrumWL);
+						ImGui::ColorButton("color## min spectrum wl", ImVec4(rgbaMin.r, rgbaMin.g, rgbaMin.b, 1));
+						ImGui::SameLine();
+						ImGui::Text(" To "); ImGui::SameLine();
+						ImGui::InputFloat("nm##max spectrum wl", &maxSpectrumWL); ImGui::SameLine();
+						maxSpectrumWL = glm::clamp(maxSpectrumWL, minSpectrumWL, 700.f);
+						glm::vec4 rgbaMax = Laser::wavelengthToRGBA(maxSpectrumWL);
+						ImGui::ColorButton("color## max spectrum wl", ImVec4(rgbaMax.r, rgbaMax.g, rgbaMax.b, 1));
+						
+						ImGui::PopItemWidth();
+						ImGui::InputInt("Samples", &draftSpectrumSamples);
+						draftSpectrumSamples = glm::clamp(draftSpectrumSamples, 0, 64);
+						ImGui::SameLine();
+						if (ImGui::Button("Set Spectrum"))
+						{
+							draftWavelengths.clear();
+							for (int i = 0; i < draftSpectrumSamples; i++)
+							{
+								draftWavelengths.emplace_back(glm::mix(minSpectrumWL, maxSpectrumWL, (float)i/(draftSpectrumSamples - 1.f)));
+							}
+						}
+
+
+						if (selectDraftWLIndex > -1)
+						{
+							ImGui::SameLine();
+							if (ImGui::Button(("Remove Wavelength " + std::to_string(selectDraftWLIndex) + "## new draft wl").c_str()))
+							{
+								draftWavelengths.erase(draftWavelengths.begin() + selectDraftWLIndex);
+								selectDraftWLIndex = -1;
+							}
+						}
+						ImGui::PopItemWidth();
+
+						if (ImGui::BeginTable("## draft colors", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY, ImVec2(0, ImGui::GetTextLineHeightWithSpacing() * 5)))
+						{
+							ImGui::TableSetupColumn("Index");
+							ImGui::TableSetupColumn("Wavelength");
+							ImGui::TableSetupColumn("Color");
+							ImGui::TableHeadersRow();
+
+							int index = 0;
+							for (auto& col : draftWavelengths)
+							{
+								ImGui::TableNextRow();
+								ImGui::TableSetColumnIndex(1);
+								OSS oss_wl;
+								oss_wl << std::setprecision(3) << col << " nm";
+								ImGui::Text(oss_wl.str().c_str());
+
+								ImGui::TableSetColumnIndex(2);
+								glm::vec4 rgba = Laser::wavelengthToRGBA(col);
+								OSS oss_col;
+								oss_col << "##Color " << index;
+								ImGui::ColorButton(oss_col.str().c_str(), ImVec4(rgba.r, rgba.g, rgba.b, 1));
+
+								ImGui::TableSetColumnIndex(0);
+
+								OSS oss_id;
+								oss_id << index;
+								if (ImGui::Selectable(oss_id.str().c_str(), selectDraftWLIndex == index, ImGuiSelectableFlags_SpanAllColumns))
+								{
+									selectDraftWLIndex = index;
+								}
+								index++;
+							}
+
+							ImGui::EndTable();
+						}
+					}
+					ImGui::BulletText("Laser center position:");
+					ImGui::InputFloat2("pos## create center", glm::value_ptr(createLaserPos));
+
+					if (ImGui::Button("CreateLaser"))
+					{
+						selectedLaserIndex = lasers.size();
+						lasers.emplace_back(draftWavelengths, createLaserPos, 0);
+					}
+
+					//Laser editing params
 					if (selectedLaserIndex > -1)
 					{
 						ImGui::SeparatorText("Editing Lasers:");
@@ -1046,105 +1158,6 @@ namespace Engine
 								ImGui::EndTable();
 							}
 						}
-					}
-					ImGui::SeparatorText("Making Lasers:");
-
-					ImGui::BulletText("Wavelengths:");
-					//Draft Wavelengths editing
-					{
-						ImGui::PushItemWidth(childwidth / 3.f);
-						ImGui::InputFloat("nm Wavelength##new draft wl", &newDraftWL);
-						newDraftWL = glm::clamp(newDraftWL, 400.f, 700.f);
-						glm::vec4 rgba = Laser::wavelengthToRGBA(newDraftWL);
-						ImGui::ColorButton("color## new draft wl", ImVec4(rgba.r, rgba.g, rgba.b, 1));
-						ImGui::SameLine();
-						if (ImGui::Button("Add Wavelength## new draft wl"))
-						{
-							draftWavelengths.emplace_back(newDraftWL);
-						}
-						// Spectrum edit
-						ImGui::BulletText("Make Spectrum :");
-						ImGui::PushItemWidth(120);
-
-						ImGui::Text("From "); ImGui::SameLine();
-						ImGui::InputFloat("nm##min spectrum wl", &minSpectrumWL); ImGui::SameLine();
-						minSpectrumWL = glm::clamp(minSpectrumWL, 400.f, 700.f);
-						glm::vec4 rgbaMin = Laser::wavelengthToRGBA(minSpectrumWL);
-						ImGui::ColorButton("color## min spectrum wl", ImVec4(rgbaMin.r, rgbaMin.g, rgbaMin.b, 1));
-
-						ImGui::Text(" To "); ImGui::SameLine();
-						ImGui::InputFloat("nm##max spectrum wl", &maxSpectrumWL); ImGui::SameLine();
-						maxSpectrumWL = glm::clamp(maxSpectrumWL, minSpectrumWL, 700.f);
-						glm::vec4 rgbaMax = Laser::wavelengthToRGBA(maxSpectrumWL);
-						ImGui::ColorButton("color## max spectrum wl", ImVec4(rgbaMax.r, rgbaMax.g, rgbaMax.b, 1));
-						
-						ImGui::PopItemWidth();
-						ImGui::InputInt("Samples", &draftSpectrumSamples);
-						draftSpectrumSamples = glm::clamp(draftSpectrumSamples, 0, 64);
-						ImGui::SameLine();
-						if (ImGui::Button("Set Spectrum"))
-						{
-							draftWavelengths.clear();
-							for (int i = 0; i < draftSpectrumSamples; i++)
-							{
-								draftWavelengths.emplace_back(glm::mix(minSpectrumWL, maxSpectrumWL, (float)i/(draftSpectrumSamples - 1.f)));
-							}
-						}
-
-
-						if (selectDraftWLIndex > -1)
-						{
-							ImGui::SameLine();
-							if (ImGui::Button(("Remove Wavelength " + std::to_string(selectDraftWLIndex) + "## new draft wl").c_str()))
-							{
-								draftWavelengths.erase(draftWavelengths.begin() + selectDraftWLIndex);
-								selectDraftWLIndex = -1;
-							}
-						}
-						ImGui::PopItemWidth();
-
-						if (ImGui::BeginTable("## draft colors", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY, ImVec2(0, ImGui::GetTextLineHeightWithSpacing() * 5)))
-						{
-							ImGui::TableSetupColumn("Index");
-							ImGui::TableSetupColumn("Wavelength");
-							ImGui::TableSetupColumn("Color");
-							ImGui::TableHeadersRow();
-
-							int index = 0;
-							for (auto& col : draftWavelengths)
-							{
-								ImGui::TableNextRow();
-								ImGui::TableSetColumnIndex(1);
-								OSS oss_wl;
-								oss_wl << std::setprecision(3) << col << " nm";
-								ImGui::Text(oss_wl.str().c_str());
-
-								ImGui::TableSetColumnIndex(2);
-								glm::vec4 rgba = Laser::wavelengthToRGBA(col);
-								OSS oss_col;
-								oss_col << "##Color " << index;
-								ImGui::ColorButton(oss_col.str().c_str(), ImVec4(rgba.r, rgba.g, rgba.b, 1));
-
-								ImGui::TableSetColumnIndex(0);
-
-								OSS oss_id;
-								oss_id << index;
-								if (ImGui::Selectable(oss_id.str().c_str(), selectDraftWLIndex == index, ImGuiSelectableFlags_SpanAllColumns))
-								{
-									selectDraftWLIndex = index;
-								}
-								index++;
-							}
-
-							ImGui::EndTable();
-						}
-					}
-					ImGui::BulletText("Laser center position:");
-					ImGui::InputFloat2("pos## create center", glm::value_ptr(createLaserPos));
-
-					if (selectedLaserIndex <= -1 && ImGui::Button("CreateLaser"))
-					{
-						lasers.emplace_back(draftWavelengths, createLaserPos, 0);
 					}
 
 				}
